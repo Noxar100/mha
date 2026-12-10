@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BakugoDeku</title>
+<meta name="claude:search" content="">
+<style>
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { min-height: 100%; height: 100%; margin: 0; }
+  body {
+    background: #000; color: #f2fff6; overflow: hidden; min-height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Courier New", ui-monospace, Menlo, monospace;
+  }
+  body.flash { animation: bgflash 2.4s steps(1, end) infinite; }
+  @keyframes bgflash {
+    0% { background: #000; } 8% { background: #08170d; } 10% { background: #000; }
+    40% { background: #000; } 42% { background: #1b0d04; } 44% { background: #000; }
+    46% { background: #0a1c12; } 48% { background: #000; } 100% { background: #000; }
+  }
+  #dawn { position: fixed; inset: 0; opacity: 0; transition: opacity 4s ease;
+    background: radial-gradient(ellipse at 50% 100%, #ff8a2a 0%, #8a3a12 18%, transparent 55%),
+                linear-gradient(to top, #2a1608 0%, #0c2a20 40%, #050e0c 100%); }
+  #sky { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 20vh; opacity: 0; transition: opacity 4s ease 1s; }
+  body.soft #dawn, body.soft #sky { opacity: 1; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #stage {
+    position: relative; z-index: 2; text-align: center;
+    box-sizing: border-box; width: 100%; max-height: 100vh; max-height: 100dvh;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: max(1.25rem, env(safe-area-inset-top)) 5vw
+             max(2rem, env(safe-area-inset-bottom));
+    scrollbar-width: thin; scrollbar-color: #3f7a5a transparent;
+  }
+  #text {
+    font-size: clamp(1.45rem, 8vw, 6rem); font-weight: 700; letter-spacing: .055em; min-height: 2.4em; line-height: 1.15; display: flex; align-items: center; justify-content: center; overflow-wrap: anywhere;
+    text-shadow: 0 0 8px #8dffb8, 0 0 24px #1fd16b, 0 0 48px #ff7a1a;
+    animation: glow 1.1s ease-in-out infinite alternate; white-space: normal;
+  }
+  #text.cur::after { content: "▌"; margin-left: .05em; animation: blink .7s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes glow { from { opacity: .82; filter: brightness(.9); } to { opacity: 1; filter: brightness(1.25); } }
+  #sub { margin-top: 1.2rem; color: #6fae88; letter-spacing: .3em; font-size: clamp(.7rem, 2.5vw, 1rem); min-height: 1.4em; }
+  #start {
+    position: fixed; inset: 0; z-index: 5; background: #000; border: 0; color: #bff5d3; cursor: pointer;
+    font: inherit; font-size: clamp(1rem, 4vw, 1.4rem); letter-spacing: .2em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  }
+  #start .h { font-size: 3rem; animation: beat 1.4s ease-in-out infinite; filter: drop-shadow(0 0 14px #ff7a1a); }
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  #msg { font-family: Georgia, "Times New Roman", serif; width: min(100%, 38rem); margin: 0 auto; }
+  #msg p {
+    margin: 0 0 1.1rem; font-size: clamp(1.05rem, 4.4vw, 1.6rem); line-height: 1.5; color: #fff6ea;
+    opacity: 0; transform: translateY(10px); transition: opacity 1.8s ease, transform 1.8s ease;
+    text-shadow: 0 0 16px rgba(255, 150, 60, .55), 0 2px 8px rgba(0,0,0,.6);
+  }
+  #msg p.show { opacity: 1; transform: none; }
+  #msg p.big { font-family: "Courier New", monospace; font-size: clamp(1.5rem, 7vw, 2.6rem); font-weight: 700; letter-spacing: .08em;
+    color: #b9ffd2; text-shadow: 0 0 10px #1fd16b, 0 0 30px #ff7a1a; }
+  #msg p.sig { font-style: italic; color: #ffd9b0; }
+  #stars { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(.55rem, 2.2vw, 1.3rem); margin: 1.2rem auto 0; opacity: 0; transition: opacity 2s; max-width: 38rem; }
+  #stars.show { opacity: 1; }
+  #stars span { display: flex; flex-direction: column; align-items: center; font-size: clamp(.45rem, 1.9vw, .75rem); color: #cfe9d8; letter-spacing: .04em; }
+  #stars b { font-size: clamp(1.2rem, 5.5vw, 2.1rem); color: #ffe9a8; text-shadow: 0 0 12px #ffb04a, 0 0 28px #1fd16b; animation: tw 2.6s ease-in-out infinite; }
+  @keyframes tw { 0%,100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+  #again { margin-top: 1.6rem; background: none; border: 1px solid #3f7a5a; color: #8fc9a8; border-radius: 99px; padding: .5rem 1.2rem; font: inherit; font-size: .8rem; cursor: pointer; opacity: 0; transition: opacity 2s; }
+  #again.show { opacity: 1; }
+  @media (max-width: 600px) {
+    #stage { padding-left: max(1rem, 5vw); padding-right: max(1rem, 5vw); }
+    #text { font-size: clamp(1.35rem, 8vw, 2.8rem); letter-spacing: .035em; min-height: 2em; }
+    #sub { margin-top: .75rem; letter-spacing: .2em; }
+    #msg p { font-size: clamp(1rem, 4.2vw, 1.2rem); line-height: 1.55; margin-bottom: 1rem; }
+    #msg p.big { font-size: clamp(1.35rem, 7vw, 2rem); }
+    #stars { gap: .75rem 1rem; }
+    #stars span { font-size: .58rem; }
+    #stars b { font-size: 1.5rem; }
+    #again { min-height: 44px; padding: .65rem 1.3rem; }
+    #start { padding: 1.5rem; box-sizing: border-box; }
+    #start .h { font-size: 2.5rem; }
+  }
+  @media (max-height: 620px) {
+    #stage { padding-top: 1rem; padding-bottom: 1rem; }
+    #text { min-height: 1.5em; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.flash, #text, #stars b, #start .h { animation: none; } }
+</style>
+</head>
+<body>
+<div id="dawn"></div>
+<svg id="sky" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+<canvas id="cv"></canvas>
+<button id="start" type="button"><span class="h">💚🧡</span><span>Lili are you ready?</span><small style="opacity:.6;letter-spacing:.1em">Click</small></button>
+<div id="stage">
+  <div id="text"></div>
+  <div id="msg"></div>
+  <div id="stars"></div>
+  <button id="again" type="button">Again</button>
+</div>
+<script>
+(function () {
+  var NAME = "Lili";
+  var FROM = "Dani";
+
+  var heroes = ["DEKU", "BAKUGO", "TODOROKI", "URARAKA", "IIDA", "KIRISHIMA", "ALL MIGHT"];
+  var heroColors = ["#35e879", "#ff6b35", "#8bdcff", "#ff8fc7", "#4da6ff", "#ff4545", "#ffd34e"];
+  var lines = [
+    (NAME ? "" + NAME + "," : ""),
+    "You're one of the most beautiful things that has ever happened to me. Sometimes, you simply cross my mind, and I can't help but smile. That's how special you are to me.",
+    "You make everything feel a little more beautiful just by being in my life. Your smile, your laugh, your little habits, even the things you might not notice about yourself.",
+    "I know I'm not perfect. But there's one thing I want you to always remember: every single day, I'll try my best to make you happy and make you feel loved by my side.",
+    "I made this for you because I wanted to create something that would remind you just how much I love you, even on the days when I can't be right there beside you.",
+    "Bakugo & Deku"
+  ];
+  var glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%&*+=<>?/";
+  var el = document.getElementById("text");
+  var msg = document.getElementById("msg"), stars = document.getElementById("stars");
+  var again = document.getElementById("again"), startBtn = document.getElementById("start");
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var run = 0;
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function rnd() { return glyphs[Math.floor(Math.random() * glyphs.length)]; }
+
+  async function typeWord(w, id) {
+    var out = "";
+    for (var i = 0; i < w.length; i++) {
+      if (!reduce) for (var k = 0; k < 3; k++) { if (id !== run) return; el.textContent = out + rnd(); await wait(35); }
+      out += w[i]; el.textContent = out; await wait(110 + Math.random() * 70);
+    }
+  }
+  async function erase(w, id) {
+    for (var i = w.length; i >= 0; i--) { if (id !== run) return; el.textContent = w.slice(0, i); await wait(45); }
+  }
+
+  async function play() {
+    var id = ++run;
+    msg.innerHTML = ""; stars.innerHTML = ""; stars.className = ""; again.className = "";
+    document.body.className = "flash"; el.className = "cur"; el.style.display = "";
+    var seq = ["MY HERO ACADEMIA"].concat(heroes);
+    for (var s = 0; s < seq.length; s++) {
+      var heroColor = s ? heroColors[s - 1] : "#b9ffd2";
+      el.style.color = heroColor;
+      el.style.textShadow = s
+        ? "0 0 8px " + heroColor + ", 0 0 24px " + heroColor + ", 0 0 48px " + heroColor
+        : "0 0 8px #8dffb8, 0 0 24px #1fd16b, 0 0 48px #ff7a1a";
+      await typeWord(seq[s], id); if (id !== run) return;
+      await wait(s ? 800 : 1300);
+      await erase(seq[s], id); if (id !== run) return;
+      await wait(200);
+    }
+    document.body.className = "soft"; el.style.display = "none";
+    await wait(1800);
+    for (var i = 0; i < lines.length; i++) {
+      var p = document.createElement("p"); p.textContent = lines[i]; msg.appendChild(p);
+      await wait(60); p.className = "show";
+      await wait(1600 + lines[i].length * 42); if (id !== run) return;
+    }
+    var big = document.createElement("p"); big.className = "big"; big.textContent = "My Hero Academia"; msg.appendChild(big);
+    await wait(60); big.className = "big show"; await wait(1500); if (id !== run) return;
+    var sg = document.createElement("p"); sg.className = "sig"; sg.textContent = "— " + (FROM || ""); msg.appendChild(sg);
+    await wait(60); sg.className = "sig show";
+    heroes.forEach(function (m, i) {
+      var sp = document.createElement("span");
+      sp.style.color = heroColors[i];
+      sp.innerHTML = "<b style='color:" + heroColors[i] + ";text-shadow:0 0 12px " + heroColors[i] + ",0 0 28px " + heroColors[i] + ";animation-delay:" + (i * .35) + "s'>★</b>" + m;
+      stars.appendChild(sp);
+    });
+    await wait(1500); stars.className = "show"; again.className = "show";
+  }
+
+  startBtn.addEventListener("click", function () { startBtn.style.display = "none"; play(); });
+  again.addEventListener("click", play);
+
+  var sky = document.getElementById("sky"), x = 0, h = "", w = "";
+  while (x < 100) {
+    var bw = 2 + Math.random() * 3.5, bh = 4 + Math.random() * 12;
+    h += "<rect x='" + x.toFixed(2) + "' y='" + (20 - bh).toFixed(2) + "' width='" + bw.toFixed(2) + "' height='" + bh.toFixed(2) + "' fill='#040806'/>";
+    for (var wy = 20 - bh + 1; wy < 19; wy += 1.8) for (var wx = x + .5; wx < x + bw - .6; wx += 1.1)
+      if (Math.random() < .22) w += "<rect x='" + wx.toFixed(2) + "' y='" + wy.toFixed(2) + "' width='.45' height='.7' fill='#ffcf7a' opacity='" + (.4 + Math.random() * .5).toFixed(2) + "'/>";
+    x += bw;
+  }
+  sky.innerHTML = h + w;
+
+  var cv = document.getElementById("cv"), cx = cv.getContext("2d"), W, H, dots = [];
+  function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  size(); addEventListener("resize", size);
+  for (var i = 0; i < 80; i++) dots.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .5, v: Math.random() * .00018 + .00006, p: Math.random() * 6.28, c: i % 2 ? "255,140,50" : "110,255,170" });
+  function draw(t) {
+    cx.clearRect(0, 0, W, H);
+    var soft = document.body.className === "soft", k = soft ? 1 : .25;
+    dots.forEach(function (d) {
+      if (!reduce) { d.y -= d.v * (soft ? 1 : .5) * 16; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); } }
+      var a = (.35 + .35 * Math.sin(t / 700 + d.p)) * k;
+      cx.beginPath(); cx.arc(d.x * W, d.y * H, d.r, 0, 6.283);
+      cx.fillStyle = "rgba(" + d.c + "," + a + ")"; cx.shadowColor = "rgb(" + d.c + ")"; cx.shadowBlur = 10; cx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
